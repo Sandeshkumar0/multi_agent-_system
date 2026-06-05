@@ -1,41 +1,47 @@
-from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import StrOutputParser
-from tools import web_search , scrape_url 
+import os
+
 from dotenv import load_dotenv
+from langchain.agents import create_agent
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+
+from tools import scrape_url, web_search
 
 load_dotenv()
 
-#model setup 
-llm = ChatOpenAI(model = "gpt-4o-mini",temperature=0)
+DEFAULT_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
 
-#1st agent 
+def _llm() -> ChatOpenAI:
+    if not os.getenv("OPENAI_API_KEY"):
+        raise RuntimeError(
+            "OPENAI_API_KEY is not configured. Copy .env.example to .env and set it."
+        )
+    return ChatOpenAI(model=DEFAULT_MODEL, temperature=0)
+
+
 def build_search_agent():
-    return create_agent(
-        model = llm,
-        tools= [web_search]
-    )
+    return create_agent(model=_llm(), tools=[web_search])
 
-#2nd agent 
 
 def build_reader_agent():
-    return create_agent(
-        model = llm,
-        tools = [scrape_url]
-    )
+    return create_agent(model=_llm(), tools=[scrape_url])
 
 
-#writer chain 
-
-writer_prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are an expert research writer. Write clear, structured and insightful reports."),
-    ("human", """Write a detailed research report on the topic below.
+writer_prompt = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            "You are an expert research writer. Write clear, structured, cited reports.",
+        ),
+        (
+            "human",
+            """Write a detailed research report on the topic below.
 
 Topic: {topic}
 
-Research Gathered:
+Research gathered:
 {research}
 
 Structure the report as:
@@ -44,16 +50,20 @@ Structure the report as:
 - Conclusion
 - Sources (list all URLs found in the research)
 
-Be detailed, factual and professional."""),
-])
+Be factual, professional, and clear about uncertainty.""",
+        ),
+    ]
+)
 
-writer_chain = writer_prompt | llm | StrOutputParser()
-
-#critic_chain 
-
-critic_prompt = ChatPromptTemplate.from_messages([
-     ("system", "You are a sharp and constructive research critic. Be honest and specific."),
-    ("human", """Review the research report below and evaluate it strictly.
+critic_prompt = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            "You are a sharp and constructive research critic. Be honest and specific.",
+        ),
+        (
+            "human",
+            """Review the research report below and evaluate it strictly.
 
 Report:
 {report}
@@ -71,8 +81,14 @@ Areas to Improve:
 - ...
 
 One line verdict:
-..."""),
-])
+...""",
+        ),
+    ]
+)
 
-critic_chain = critic_prompt | llm | StrOutputParser()
+def build_writer_chain():
+    return writer_prompt | _llm() | StrOutputParser()
 
+
+def build_critic_chain():
+    return critic_prompt | _llm() | StrOutputParser()

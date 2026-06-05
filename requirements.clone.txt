@@ -1,0 +1,22 @@
+# Runtime dependencies for the Streamlit multi-agent research app.
+#
+# Install with:
+#   python -m pip install -r requirements.txt
+
+streamlit>=1.36,<2
+
+# LangChain agent and model stack.
+langchain>=1.0,<2
+langchain-core>=1.0,<2
+langchain-openai>=1.0,<2
+openai>=1.0,<2
+
+# Search, scraping, and environment loading.
+tavily-python>=0.5,<1
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5
+lxml>=5.2,<7
+python-dotenv>=1.0,<2
+
+# CLI output polish.
+rich>=13.7,<15

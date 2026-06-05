@@ -1,43 +1,22 @@
-# Core LLM + LangChain ecosystem
-langchain>=0.2.0
-langchain-core>=0.2.0
-langchain-community>=0.2.0
-langchain-openai>=0.1.0
+# Runtime dependencies for the Streamlit multi-agent research app.
+#
+# Install with:
+#   python -m pip install -r requirements.txt
 
-# OpenAI
-openai>=1.30.0
+streamlit>=1.36,<2
 
-# Tavily Search Tool
-tavily-python>=0.3.0
+# LangChain agent and model stack.
+langchain>=1.0,<2
+langchain-core>=1.0,<2
+langchain-openai>=1.0,<2
+openai>=1.0,<2
 
-# Web scraping
-beautifulsoup4>=4.12.0
-requests>=2.31.0
-lxml>=5.0.0
+# Search, scraping, and environment loading.
+tavily-python>=0.5,<1
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5
+lxml>=5.2,<7
+python-dotenv>=1.0,<2
 
-# Environment variables
-python-dotenv>=1.0.0
-
-# Async support (important for agents/tools)
-aiohttp>=3.9.0
-
-# Data handling (optional but useful in pipelines)
-pandas>=2.0.0
-
-# Token counting / text utils
-tiktoken>=0.6.0
-
-# Logging / debugging (optional but recommended)
-rich>=13.7.0
-
-# Retry + robustness
-tenacity>=8.2.0
-
-# JSON handling improvements
-orjson>=3.9.0
-
-# Typing support (helps in bigger projects)
-pydantic>=2.5.0
-
-# Optional (for advanced parsing / HTML cleanup)
-html5lib>=1.1
+# CLI output polish.
+rich>=13.7,<15

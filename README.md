@@ -22,9 +22,17 @@ Edit `.env` and set:
 ```text
 OPENAI_API_KEY=...
 TAVILY_API_KEY=...
+OPENAI_MODEL=gpt-4o-mini
 ```
 
-Optionally set `OPENAI_MODEL`; it defaults to `gpt-4o-mini`.
+Required variables:
+
+- `OPENAI_API_KEY`: used by `langchain-openai` to call the OpenAI chat model.
+- `TAVILY_API_KEY`: used by the Tavily search tool for web research.
+
+Optional variable:
+
+- `OPENAI_MODEL`: model name for the writer, critic, and agents. Defaults to `gpt-4o-mini`.
 
 ## Run the Streamlit App
 

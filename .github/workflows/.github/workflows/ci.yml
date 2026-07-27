@@ -1,0 +1,23 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - "**"
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Print Message
+        run: echo "Pipeline Started Successfully"
+
+      - name: Show Branch
+        run: echo ${{ github.ref_name }}
+
+      - name: Show Commit
+        run: echo ${{ github.sha }}

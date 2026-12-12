@@ -3,7 +3,7 @@
 # Install with:
 #   python -m pip install -r requirements.txt
 
-streamlit>=1.36,<2
+streamlit>=1.41,<2
 
 # LangChain agent and model stack.
 langchain>=1.0,<2

@@ -42,7 +42,7 @@ The workspace stores research runs, stage inputs and outputs, statuses, duration
 
 **Deployment limitations:** Local files on Streamlit Community Cloud are ephemeral and may be lost on restart or redeployment. SQLite history is shared by users of the same server, with no authentication or isolation. Do not deploy this version publicly with private research or shared paid API keys. Use authenticated access and an external persistent database for production.
 
-The four-stage view reflects the current sequential workflow. This version does not yet expose individual tool invocations, verified source lineage, clickable graph nodes, cancellation, PDF export, or cost and token metrics. Model-generated citations are not verified. The SQLite record may show a run as running after a server restart; the server does not resume interrupted jobs. Page extraction uses Tavily rather than connecting directly to arbitrary sites.
+The four-stage view reflects the current sequential workflow. Search and reader tool inputs and outputs are recorded after their agent completes. This version does not yet expose verified source lineage, clickable graph nodes, cancellation, PDF export, or cost and token metrics. Model-generated citations are not verified. The SQLite record may show a run as running after a server restart; the server does not resume interrupted jobs. Page extraction uses Tavily rather than connecting directly to arbitrary sites.
 
 ### Architecture
 
@@ -60,7 +60,7 @@ flowchart LR
   Worker --> Store
 ```
 
-The execution event schema has `id`, `run_id`, optional `node_id`, `type`, UTC `timestamp`, and JSON `payload`. Events are `RUN_STARTED`, `AGENT_STARTED`, `AGENT_COMPLETED`, `AGENT_FAILED`, `RUN_COMPLETED`, and `RUN_FAILED`. SQLite tables are `runs` (query and lifecycle), `nodes` (stage input, output, dependency names, status and timings), and `events` (ordered transitions). There is no HTTP API in this Streamlit implementation; the Python entry points are `execution.Store` and `execution.execute`.
+The execution event schema has `id`, `run_id`, optional `node_id`, `type`, UTC `timestamp`, and JSON `payload`. Events are `RUN_STARTED`, `AGENT_STARTED`, `AGENT_COMPLETED`, `AGENT_FAILED`, `TOOL_COMPLETED`, `RUN_COMPLETED`, and `RUN_FAILED`. SQLite tables are `runs` (query and lifecycle), `nodes` (stage input, output, dependency names, status and timings), and `events` (ordered transitions). There is no HTTP API in this Streamlit implementation; the Python entry points are `execution.Store` and `execution.execute`.
 
 Run offline tests with `python -m unittest discover -s tests -v`. A full provider test requires valid OpenRouter and Tavily keys.
 

@@ -95,7 +95,7 @@ def workspace(run_id):
     with right:
         node = next((n for n in nodes if n['stage'] == st.session_state.selected_node), nodes[0])
         st.subheader(node['name'])
-        overview, inputs, outputs, logs, metadata = st.tabs(['Overview', 'Input', 'Output', 'Events', 'Metadata'])
+        overview, inputs, outputs, sources, logs, metadata = st.tabs(['Overview', 'Input', 'Output', 'Sources', 'Events', 'Metadata'])
         with overview:
             st.write(node['description'])
             st.write('Status:', node['status'])
@@ -111,6 +111,14 @@ def workspace(run_id):
                 st.text(node['output'])
             else:
                 st.caption('No output recorded.')
+        with sources:
+            observations = [event['payload'] for event in record['events'] if event['node_id'] == node['id'] and event['type'] == 'TOOL_COMPLETED']
+            if not observations:
+                st.caption('No source tool output was recorded for this stage.')
+            for observation in observations:
+                st.write(observation['tool'])
+                st.json(observation['input'])
+                st.text(observation['output'])
         with logs:
             relevant = [event for event in record['events'] if event['node_id'] == node['id']]
             st.json(relevant)

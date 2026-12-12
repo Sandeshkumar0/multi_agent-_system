@@ -65,6 +65,12 @@ class Store:
             db.execute("UPDATE nodes SET status='running', input=?, started_at=? WHERE id=?", (json.dumps(value), now(), node['id']))
             self._event(db, run_id, node['id'], 'AGENT_STARTED', {})
 
+    def record_tools(self, run_id, stage, observations):
+        with self.connect() as db:
+            node = db.execute("SELECT id FROM nodes WHERE run_id=? AND stage=?", (run_id, stage)).fetchone()
+            for observation in observations:
+                self._event(db, run_id, node['id'], 'TOOL_COMPLETED', observation)
+
     def finish_node(self, run_id, stage, output, elapsed):
         with self.connect() as db:
             node = db.execute("SELECT id FROM nodes WHERE run_id=? AND stage=?", (run_id, stage)).fetchone()
@@ -117,9 +123,14 @@ def execute(store, run_id, invoke):
         start = time.monotonic()
         try:
             result = invoke(stage, record['run']['query'], state)
+            observations = []
+            if isinstance(result, tuple):
+                result, observations = result
             if not isinstance(result, str) or not result.strip():
                 raise ValueError('Stage returned empty output')
             state[stage] = result
+            if observations:
+                store.record_tools(run_id, stage, observations)
             store.finish_node(run_id, stage, result, time.monotonic() - start)
         except Exception as error:
             store.fail_node(run_id, stage, error, time.monotonic() - start)

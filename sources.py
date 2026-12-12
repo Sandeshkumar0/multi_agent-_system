@@ -8,11 +8,15 @@ def collect_sources(record):
     stage_by_node = {node['id']: node['stage'] for node in record['nodes']}
     def get(url):
         url = url.strip()
-        if urlsplit(url).scheme not in ('http', 'https') or not urlsplit(url).hostname:
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+                return None
+        except ValueError:
             return None
         if url not in sources:
             sources[url] = {'id': hashlib.sha256(url.encode()).hexdigest()[:12], 'url': url,
-                            'website': urlsplit(url).hostname, 'title': '', 'snippet': '',
+                            'website': parsed.hostname, 'title': '', 'snippet': '',
                             'query': '', 'extracted_content': '', 'extraction_status': 'not attempted',
                             'discovered_by': [], 'extracted_by': [], 'extracted_at': None}
         return sources[url]

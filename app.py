@@ -129,7 +129,12 @@ def workspace(run_id):
         with metadata:
             st.json({key: node[key] for key in ('id', 'stage', 'status', 'started_at', 'completed_at', 'duration_ms')})
     if run['status'] == 'running':
-        st.info('The current stage is running. You can revisit this run while the server remains active.')
+        if st.button('Stop execution', key='stop_' + run_id):
+            store.request_cancel(run_id)
+            st.rerun()
+        st.caption('Stop takes effect after the current provider request returns.')
+    elif run['status'] == 'cancelling':
+        st.info('Stopping after the current stage returns.')
     writer = next((node for node in nodes if node['stage'] == 'writer' and node['output']), None)
     if writer:
         st.divider()

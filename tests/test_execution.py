@@ -1,4 +1,5 @@
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from execution import Store, execute
@@ -46,6 +47,29 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(record['nodes'][0]['output'], 'actual source output')
         self.assertNotIn('private-api-key', str(record))
         self.assertEqual(record['events'][-1]['type'], 'RUN_FAILED')
+
+    def test_cancel_waits_for_current_stage_and_preserves_output(self):
+        run_id = self.store.create('cancel test')
+        started, release = threading.Event(), threading.Event()
+        calls = []
+        def invoke(stage, query, state):
+            calls.append(stage)
+            started.set()
+            self.assertTrue(release.wait(5))
+            return 'partial result'
+        worker = threading.Thread(target=execute, args=(self.store, run_id, invoke))
+        worker.start()
+        self.assertTrue(started.wait(5))
+        self.assertTrue(self.store.request_cancel(run_id))
+        release.set()
+        worker.join(5)
+        self.assertFalse(worker.is_alive())
+        result = self.store.get(run_id)
+        self.assertEqual(result['run']['status'], 'cancelled')
+        self.assertEqual(calls, ['search'])
+        self.assertEqual(result['nodes'][0]['output'], 'partial result')
+        self.assertEqual([node['status'] for node in result['nodes']], ['completed', 'cancelled', 'cancelled', 'cancelled'])
+        self.assertEqual(result['events'][-1]['type'], 'RUN_CANCELLED')
 
     def test_invalid_queries(self):
         for value in (' ', 'x' * 2001):

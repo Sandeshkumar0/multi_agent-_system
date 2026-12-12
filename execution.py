@@ -93,6 +93,28 @@ class Store:
             db.execute("UPDATE runs SET status='completed', completed_at=? WHERE id=?", (now(), run_id))
             self._event(db, run_id, None, 'RUN_COMPLETED', {})
 
+    def request_cancel(self, run_id):
+        with self.connect() as db:
+            current = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
+            if current is None:
+                raise KeyError(run_id)
+            if current['status'] == 'running':
+                db.execute("UPDATE runs SET status='cancelling' WHERE id=?", (run_id,))
+                self._event(db, run_id, None, 'RUN_CANCELLATION_REQUESTED', {})
+                return True
+            return False
+
+    def cancellation_requested(self, run_id):
+        with self.connect() as db:
+            row = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
+            return row is not None and row['status'] == 'cancelling'
+
+    def cancel(self, run_id):
+        with self.connect() as db:
+            db.execute("UPDATE nodes SET status='cancelled', completed_at=? WHERE run_id=? AND status='pending'", (now(), run_id))
+            db.execute("UPDATE runs SET status='cancelled', completed_at=? WHERE id=? AND status='cancelling'", (now(), run_id))
+            self._event(db, run_id, None, 'RUN_CANCELLED', {})
+
     def list_runs(self, query=''):
         with self.connect() as db:
             return [dict(r) for r in db.execute("SELECT * FROM runs WHERE instr(lower(query), lower(?)) > 0 OR ? = '' ORDER BY started_at DESC LIMIT 200", (query, query))]
@@ -118,6 +140,9 @@ def execute(store, run_id, invoke):
     record = store.get(run_id)
     state = {}
     for stage, *_ in WORKFLOW:
+        if store.cancellation_requested(run_id):
+            store.cancel(run_id)
+            return
         value = {'query': record['run']['query'], 'previous_outputs': dict(state)}
         store.start_node(run_id, stage, value)
         start = time.monotonic()
@@ -135,4 +160,7 @@ def execute(store, run_id, invoke):
         except Exception as error:
             store.fail_node(run_id, stage, error, time.monotonic() - start)
             return
-    store.complete(run_id)
+    if store.cancellation_requested(run_id):
+        store.cancel(run_id)
+    else:
+        store.complete(run_id)

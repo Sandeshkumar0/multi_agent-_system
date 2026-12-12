@@ -5,6 +5,7 @@ import sqlite3
 import time
 import uuid
 from datetime import datetime, timezone
+from contextlib import contextmanager
 from pathlib import Path
 
 WORKFLOW = (
@@ -31,11 +32,16 @@ class Store:
                 CREATE INDEX IF NOT EXISTS events_by_run ON events(run_id, id);
             ''')
 
+    @contextmanager
     def connect(self):
         db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
-        return db
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     def create(self, query):
         query = query.strip()

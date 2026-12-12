@@ -62,8 +62,11 @@ class Store:
     def start_node(self, run_id, stage, value):
         with self.connect() as db:
             node = db.execute("SELECT id FROM nodes WHERE run_id=? AND stage=?", (run_id, stage)).fetchone()
-            db.execute("UPDATE nodes SET status='running', input=?, started_at=? WHERE id=?", (json.dumps(value), now(), node['id']))
+            changed = db.execute("UPDATE nodes SET status='running', input=?, started_at=? WHERE id=? AND EXISTS (SELECT 1 FROM runs WHERE id=? AND status='running')", (json.dumps(value), now(), node['id'], run_id))
+            if changed.rowcount == 0:
+                return False
             self._event(db, run_id, node['id'], 'AGENT_STARTED', {})
+            return True
 
     def record_tools(self, run_id, stage, observations):
         with self.connect() as db:
@@ -90,8 +93,14 @@ class Store:
 
     def complete(self, run_id):
         with self.connect() as db:
-            db.execute("UPDATE runs SET status='completed', completed_at=? WHERE id=?", (now(), run_id))
-            self._event(db, run_id, None, 'RUN_COMPLETED', {})
+            current = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
+            if current['status'] == 'cancelling':
+                db.execute("UPDATE nodes SET status='cancelled', completed_at=? WHERE run_id=? AND status='pending'", (now(), run_id))
+                db.execute("UPDATE runs SET status='cancelled', completed_at=? WHERE id=?", (now(), run_id))
+                self._event(db, run_id, None, 'RUN_CANCELLED', {})
+            elif current['status'] == 'running':
+                db.execute("UPDATE runs SET status='completed', completed_at=? WHERE id=?", (now(), run_id))
+                self._event(db, run_id, None, 'RUN_COMPLETED', {})
 
     def request_cancel(self, run_id):
         with self.connect() as db:
@@ -144,7 +153,10 @@ def execute(store, run_id, invoke):
             store.cancel(run_id)
             return
         value = {'query': record['run']['query'], 'previous_outputs': dict(state)}
-        store.start_node(run_id, stage, value)
+        if not store.start_node(run_id, stage, value):
+            if store.cancellation_requested(run_id):
+                store.cancel(run_id)
+            return
         start = time.monotonic()
         try:
             result = invoke(stage, record['run']['query'], state)

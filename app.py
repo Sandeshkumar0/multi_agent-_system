@@ -95,8 +95,10 @@ def workspace(run_id):
         st.caption('Select a stage to inspect its recorded input, output, and events.')
         graph_nodes = [{key: node[key] for key in ('stage', 'name', 'description', 'dependencies', 'status', 'duration_ms', 'error')} | {'preview': (node['output'] or '')[:120]} for node in nodes]
         selected = graph_component(nodes=graph_nodes, key='graph_' + run_id, default=None)
-        if selected and selected in {node['stage'] for node in nodes}:
+        selection_key = 'graph_selection_' + run_id
+        if selected and selected != st.session_state.get(selection_key) and selected in {node['stage'] for node in nodes}:
             st.session_state.selected_node = selected
+            st.session_state[selection_key] = selected
         with st.expander('Accessible stage list'):
             for node in nodes:
                 if st.button(f"{node['name']} · {node['status'].upper()}", key=f"node_{run_id}_{node['stage']}", use_container_width=True):
@@ -170,6 +172,10 @@ def workspace(run_id):
             if source.get('extraction_error'):
                 st.warning(source['extraction_error'])
             st.caption('Discovered by: ' + (', '.join(source['discovered_by']) or 'not recorded') + ' · Extracted by: ' + (', '.join(source['extracted_by']) or 'not recorded'))
+            for stage in source['discovered_by'] + source['extracted_by']:
+                if st.button('Inspect ' + stage + ' stage', key='source_node_' + source['id'] + stage):
+                    st.session_state.selected_node = stage
+                    st.rerun()
         if not visible_sources:
             st.caption('No recorded sources match this filter.')
     other_runs = [r for r in store.list_runs() if r['id'] != run_id]

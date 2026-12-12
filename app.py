@@ -197,7 +197,8 @@ def workspace(run_id):
     with st.expander('Run diagnostics'):
         usage_records = [event['payload']['usage'] for event in record['events'] if event['type'] == 'MODEL_USAGE' and 'usage' in event['payload']]
         if usage_records:
-            st.caption('Reported model usage: ' + str(sum(item.get('total_tokens', 0) for item in usage_records)) + ' tokens across ' + str(len(usage_records)) + ' responses. Some providers may omit usage.')
+            st.caption('Provider usage was reported for ' + str(len(usage_records)) + ' model responses; some responses may omit usage.')
+            st.json(usage_records)
         else:
             st.caption('Provider token usage was not reported for this run.')
         st.caption('Timings are measured locally. API costs are not estimated.')

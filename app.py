@@ -89,11 +89,13 @@ def workspace(run_id):
     start = datetime.fromisoformat(run['started_at'])
     c.metric('Elapsed', f'{max(0, int((end - start).total_seconds()))}s')
     st.progress(completed / len(nodes), text=f"Current: {current or 'No stage running'}")
-    left, right = st.columns([1.4, 1], gap='large')
+    inspector_width = st.slider('Inspector width (%)', 30, 60, 40, key='inspector_width_' + run_id)
+    left, right = st.columns([100 - inspector_width, inspector_width], gap='large')
     with left:
         st.subheader('Execution graph')
         st.caption('Select a stage to inspect its recorded input, output, and events.')
-        graph_nodes = [{key: node[key] for key in ('stage', 'name', 'description', 'dependencies', 'status', 'duration_ms', 'error')} | {'preview': (node['output'] or '')[:120]} for node in nodes]
+        source_records = collect_sources(record)
+        graph_nodes = [{key: node[key] for key in ('stage', 'name', 'description', 'dependencies', 'status', 'duration_ms', 'error')} | {'preview': (node['output'] or '')[:120], 'source_count': sum(node['stage'] in source['discovered_by'] or node['stage'] in source['extracted_by'] for source in source_records)} for node in nodes]
         selected = graph_component(nodes=graph_nodes, key='graph_' + run_id, default=None)
         selection_key = 'graph_selection_' + run_id
         if selected and selected != st.session_state.get(selection_key) and selected in {node['stage'] for node in nodes}:
@@ -178,6 +180,17 @@ def workspace(run_id):
                     st.rerun()
         if not visible_sources:
             st.caption('No recorded sources match this filter.')
+    with st.expander('Run diagnostics'):
+        st.caption('Timings are measured locally. Provider token usage and cost are not currently available.')
+        for item in nodes:
+            if item['started_at']:
+                duration = f"{item['duration_ms']} ms" if item['duration_ms'] is not None else 'in progress'
+                st.write(f"{item['name']} · {item['status']} · {duration}")
+        attempted = [source for source in all_sources if source['extraction_status'] in ('completed', 'failed')]
+        if attempted:
+            successful = sum(source['extraction_status'] == 'completed' for source in attempted)
+            st.write(f'Observed extractions: {successful} successful / {len(attempted)} attempted')
+        st.json(record)
     other_runs = [r for r in store.list_runs() if r['id'] != run_id]
     if other_runs:
         with st.expander('Compare research runs'):

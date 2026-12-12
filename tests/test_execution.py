@@ -71,6 +71,13 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual([node['status'] for node in result['nodes']], ['completed', 'cancelled', 'cancelled', 'cancelled'])
         self.assertEqual(result['events'][-1]['type'], 'RUN_CANCELLED')
 
+    def test_duplicate_query_cannot_run_twice(self):
+        run_id = self.store.create('same topic')
+        with self.assertRaises(ValueError):
+            self.store.create('same topic')
+        execute(self.store, run_id, lambda stage, query, state: 'done')
+        self.assertNotEqual(self.store.create('same topic'), run_id)
+
     def test_invalid_queries(self):
         for value in (' ', 'x' * 2001):
             with self.assertRaises(ValueError):

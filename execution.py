@@ -49,6 +49,10 @@ class Store:
             raise ValueError("Research topics must contain between 1 and 2,000 characters.")
         run_id = uuid.uuid4().hex
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            duplicate = db.execute("SELECT id FROM runs WHERE query=? AND status IN ('running', 'cancelling') LIMIT 1", (query,)).fetchone()
+            if duplicate:
+                raise ValueError('This research query is already running.')
             db.execute("INSERT INTO runs VALUES (?, ?, 'running', ?, NULL)", (run_id, query, now()))
             for stage, name, description, deps in WORKFLOW:
                 db.execute("INSERT INTO nodes (id,run_id,stage,name,description,dependencies,status) VALUES (?,?,?,?,?,?,'pending')", (uuid.uuid4().hex, run_id, stage, name, description, json.dumps(deps)))

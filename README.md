@@ -1,5 +1,7 @@
 # ResearchMind - Multi-agent Research System
 
+**Live app:** [Open ResearchMind on Streamlit](https://multiagent-system-mxzgilfgrgh8rqzgewmpug.streamlit.app/). The deployed version uses the `deploy/ollama-cloud` branch.
+
 ResearchMind is a Streamlit app and CLI pipeline that uses LangChain agents to:
 
 1. search the web with Tavily,

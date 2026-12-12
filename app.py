@@ -94,7 +94,7 @@ def workspace(run_id):
         st.subheader('Execution graph')
         st.caption('Select a stage to inspect its recorded input, output, and events.')
         graph_nodes = [{key: node[key] for key in ('stage', 'name', 'description', 'dependencies', 'status', 'duration_ms', 'error')} | {'preview': (node['output'] or '')[:120]} for node in nodes]
-        selected = graph_component(nodes=graph_nodes, theme={'backgroundColor': '#15171b', 'secondaryBackgroundColor': '#1b1d22', 'textColor': '#e5e7eb'}, key='graph_' + run_id, default=None)
+        selected = graph_component(nodes=graph_nodes, key='graph_' + run_id, default=None)
         if selected and selected in {node['stage'] for node in nodes}:
             st.session_state.selected_node = selected
         with st.expander('Accessible stage list'):

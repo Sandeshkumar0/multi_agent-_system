@@ -82,7 +82,17 @@ class Store:
 
     def fail_node(self, run_id, stage, error, elapsed):
         # Never persist raw provider exceptions, which can include sensitive values.
-        message = f"{type(error).__name__}: The stage failed. Check provider configuration, limits, and network access."
+        error_type = type(error).__name__
+        if isinstance(error, RuntimeError) and str(error).startswith(('OPENROUTER_API_KEY is not configured', 'TAVILY_API_KEY is not configured')):
+            message = str(error).split('.', 1)[0] + '. Set it in the local .env file.'
+        elif error_type in ('RateLimitError', 'TooManyRequestsError') or getattr(error, 'status_code', None) == 429:
+            message = 'Provider rate limit reached. Wait and try again.'
+        elif 'Timeout' in error_type:
+            message = 'The provider request timed out. Try again.'
+        elif error_type in ('AuthenticationError', 'PermissionDeniedError'):
+            message = 'Provider authentication failed. Check the configured API key and account access.'
+        else:
+            message = f'{error_type}: The stage failed. Check provider configuration, limits, and network access.'
         with self.connect() as db:
             node = db.execute("SELECT id FROM nodes WHERE run_id=? AND stage=?", (run_id, stage)).fetchone()
             db.execute("UPDATE nodes SET status='failed', error=?, completed_at=?, duration_ms=? WHERE id=?", (message, now(), round(elapsed * 1000), node['id']))

@@ -173,7 +173,10 @@ def execute(store, run_id, invoke):
             return
         start = time.monotonic()
         try:
-            result = invoke(stage, record['run']['query'], state)
+            if getattr(invoke, 'supports_events', False):
+                result = invoke(stage, record['run']['query'], state, on_event=lambda event: store.record_tools(run_id, stage, [event]))
+            else:
+                result = invoke(stage, record['run']['query'], state)
             observations = []
             if isinstance(result, tuple):
                 result, observations = result

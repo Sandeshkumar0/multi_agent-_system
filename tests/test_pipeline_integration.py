@@ -32,6 +32,9 @@ class AgentPipelineIntegrationTests(unittest.TestCase):
             record=store.get(run_id)
             self.assertEqual(record['run']['status'],'completed',record)
             self.assertEqual(record['nodes'][2]['output'],'Report with https://example.org/a')
+            kinds=[event['type'] for event in record['events']]
+            self.assertLess(kinds.index('TOOL_STARTED'), kinds.index('TOOL_COMPLETED'))
+            self.assertLess(kinds.index('TOOL_COMPLETED'), kinds.index('AGENT_COMPLETED'))
             sources=collect_sources(record)
             self.assertEqual(sources[0]['extracted_content'],'Observed page text')
             self.assertEqual(sources[0]['discovered_by'],['search'])

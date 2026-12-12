@@ -71,7 +71,7 @@ class UsageCollector(BaseCallbackHandler):
 
 def invoke(stage, topic, state, on_event=None):
     tracker = UsageCollector(on_event=on_event)
-    config = {'callbacks': [tracker]}
+    config = {'callbacks': [tracker], 'recursion_limit': 12}
     observations = []
     if stage == 'search':
         result = build_search_agent().invoke({'messages': [('user', f'Find recent, reliable, detailed information about: {topic}')]}, config=config)

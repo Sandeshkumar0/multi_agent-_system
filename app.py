@@ -12,6 +12,7 @@ from execution import Store, execute
 from runner import invoke
 from sources import collect_sources
 from exports import pdf_report
+from citations import link_recorded_citations
 
 graph_component = components.declare_component('research_graph', path=str(Path(__file__).parent / 'graph_component'))
 
@@ -34,6 +35,17 @@ if 'selected_run' not in st.session_state:
     st.session_state.selected_run = None
 if 'selected_node' not in st.session_state:
     st.session_state.selected_node = 'search'
+requested_run = st.query_params.get('run')
+requested_source = st.query_params.get('source')
+link_request = (requested_run, requested_source)
+if requested_run and link_request != st.session_state.get('last_citation_link'):
+    try:
+        store.get(requested_run)
+    except KeyError:
+        pass
+    else:
+        st.session_state.selected_run = requested_run
+        st.session_state.last_citation_link = link_request
 
 @st.fragment(run_every='3s')
 def history_panel():
@@ -145,23 +157,25 @@ def workspace(run_id):
         st.caption('Stop takes effect after the current provider request returns.')
     elif run['status'] == 'cancelling':
         st.info('Stopping after the current stage returns.')
+    all_sources = collect_sources(record)
     writer = next((node for node in nodes if node['stage'] == 'writer' and node['output']), None)
     if writer:
         st.divider()
         st.subheader('Research report')
-        st.markdown(writer['output'])
+        st.markdown(link_recorded_citations(writer['output'], run_id, all_sources))
         st.caption('Model-generated citations have not been independently verified against the recorded sources.')
         md_col, pdf_col = st.columns(2)
         md_col.download_button('Download Markdown', writer['output'], file_name='research-report.md', mime='text/markdown', key='report_' + run_id)
         pdf_col.download_button('Download PDF', pdf_report(run['query'], writer['output']), file_name='research-report.pdf', mime='application/pdf', key='pdf_' + run_id)
-    all_sources = collect_sources(record)
     if writer and all_sources:
         cited = [source for source in all_sources if source['url'] in writer['output']]
         st.caption(f'{len(cited)} recorded source URL(s) appear in the report. This checks URL presence, not whether claims are supported.')
-    with st.expander(f'Sources ({len(all_sources)})'):
+    with st.expander(f'Sources ({len(all_sources)})', expanded=bool(requested_source and requested_run == run_id)):
         source_filter = st.text_input('Filter sources', key='source_filter_' + run_id)
         visible_sources = [source for source in all_sources if source_filter.lower() in (source['url'] + ' ' + source['title'] + ' ' + source['extracted_content']).lower()]
         for source in visible_sources:
+            if requested_source == source['id'] and requested_run == run_id:
+                st.info('Source selected from the report citation.')
             st.text(source['title'] or source['website'])
             st.link_button('Open original', source['url'])
             st.caption(f"{source['website']} · {source['extraction_status']} · ID {source['id']}")

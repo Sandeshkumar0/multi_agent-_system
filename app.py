@@ -195,7 +195,12 @@ def workspace(run_id):
         if not visible_sources:
             st.caption('No recorded sources match this filter.')
     with st.expander('Run diagnostics'):
-        st.caption('Timings are measured locally. Provider token usage and cost are not currently available.')
+        usage_records = [event['payload']['usage'] for event in record['events'] if event['type'] == 'MODEL_USAGE' and 'usage' in event['payload']]
+        if usage_records:
+            st.caption('Reported model usage: ' + str(sum(item.get('total_tokens', 0) for item in usage_records)) + ' tokens across ' + str(len(usage_records)) + ' responses. Some providers may omit usage.')
+        else:
+            st.caption('Provider token usage was not reported for this run.')
+        st.caption('Timings are measured locally. API costs are not estimated.')
         for item in nodes:
             if item['started_at']:
                 duration = f"{item['duration_ms']} ms" if item['duration_ms'] is not None else 'in progress'

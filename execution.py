@@ -72,7 +72,7 @@ class Store:
         with self.connect() as db:
             node = db.execute("SELECT id FROM nodes WHERE run_id=? AND stage=?", (run_id, stage)).fetchone()
             for observation in observations:
-                self._event(db, run_id, node['id'], 'TOOL_COMPLETED', observation)
+                self._event(db, run_id, node['id'], observation.get('event_type', 'TOOL_COMPLETED'), observation)
 
     def finish_node(self, run_id, stage, output, elapsed):
         with self.connect() as db:

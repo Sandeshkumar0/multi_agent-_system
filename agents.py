@@ -10,15 +10,17 @@ from tools import scrape_url, web_search
 
 load_dotenv()
 
-DEFAULT_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+DEFAULT_MODEL = "gemma4:31b"
 
 
 def _llm() -> ChatOpenAI:
-    if not os.getenv("OPENAI_API_KEY"):
+    api_key = os.getenv("OLLAMA_API_KEY")
+    if not api_key:
         raise RuntimeError(
-            "OPENAI_API_KEY is not configured. Copy .env.example to .env and set it."
+            "OLLAMA_API_KEY is not configured. Add it to Streamlit secrets or .env."
         )
-    return ChatOpenAI(model=DEFAULT_MODEL, temperature=0)
+    return ChatOpenAI(model=os.getenv("OLLAMA_MODEL", DEFAULT_MODEL), temperature=0,
+                      base_url="https://ollama.com/v1", api_key=api_key)
 
 
 def build_search_agent():

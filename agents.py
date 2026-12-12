@@ -10,17 +10,17 @@ from tools import scrape_url, web_search
 
 load_dotenv()
 
-DEFAULT_MODEL = "gemma4:31b"
+DEFAULT_MODEL = "openrouter/free"
 
 
 def _llm() -> ChatOpenAI:
-    api_key = os.getenv("OLLAMA_API_KEY")
+    api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "OLLAMA_API_KEY is not configured. Add it to Streamlit secrets or .env."
+            "OPENROUTER_API_KEY is not configured. Add it to Streamlit secrets or .env."
         )
-    return ChatOpenAI(model=os.getenv("OLLAMA_MODEL", DEFAULT_MODEL), temperature=0,
-                      base_url="https://ollama.com/v1", api_key=api_key)
+    return ChatOpenAI(model=os.getenv("OPENROUTER_MODEL", DEFAULT_MODEL), temperature=0,
+                      base_url="https://openrouter.ai/api/v1", api_key=api_key)
 
 
 def build_search_agent():

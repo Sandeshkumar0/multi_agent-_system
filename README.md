@@ -4,7 +4,7 @@ ResearchMind is a Streamlit app and CLI pipeline that uses LangChain agents to:
 
 1. search the web with Tavily,
 2. scrape a relevant source,
-3. write a research report with Ollama Cloud,
+3. write a research report with OpenRouter,
 4. critique the report.
 
 ## Setup
@@ -20,19 +20,19 @@ Copy-Item .env.example .env
 Edit `.env` and set:
 
 ```text
-OLLAMA_API_KEY=...
+OPENROUTER_API_KEY=...
 TAVILY_API_KEY=...
-OLLAMA_MODEL=gemma4:31b
+OPENROUTER_MODEL=openrouter/free
 ```
 
 Required variables:
 
-- `OLLAMA_API_KEY`: used to call Ollama Cloud through its OpenAI-compatible API.
+- `OPENROUTER_API_KEY`: used to call OpenRouter through its OpenAI-compatible API.
 - `TAVILY_API_KEY`: used by the Tavily search tool for web research.
 
 Optional variable:
 
-- `OLLAMA_MODEL`: Ollama Cloud model used by the writer, critic, and agents. Defaults to `gemma4:31b`; the model must support tool calling.
+- `OPENROUTER_MODEL`: model used by the writer, critic, and agents. Defaults to `openrouter/free`, which selects an available free model; custom models must support tool calling and may incur charges.
 
 For Streamlit Community Cloud, add these variables as root-level app secrets in the app settings. Keep API keys out of the repository.
 

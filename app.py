@@ -5,9 +5,15 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import streamlit as st
+import streamlit.components.v1 as components
+from pathlib import Path
 
 from execution import Store, execute
 from runner import invoke
+from sources import collect_sources
+from exports import pdf_report
+
+graph_component = components.declare_component('research_graph', path=str(Path(__file__).parent / 'graph_component'))
 
 st.set_page_config(page_title='ResearchMind', page_icon='R', layout='wide', initial_sidebar_state='expanded')
 
@@ -87,15 +93,15 @@ def workspace(run_id):
     with left:
         st.subheader('Execution graph')
         st.caption('Select a stage to inspect its recorded input, output, and events.')
-        for index, node in enumerate(nodes):
-            if index:
-                st.caption('│')
-            duration = f" · {node['duration_ms'] / 1000:.1f}s" if node['duration_ms'] is not None else ''
-            label = f"{node['name']}  ·  {node['status'].upper()}{duration}"
-            if st.button(label, key=f"node_{run_id}_{node['stage']}", use_container_width=True):
-                st.session_state.selected_node = node['stage']
-            st.caption(node['description'])
-        st.caption('The current workflow is sequential. The writer also consumes the search output directly.')
+        graph_nodes = [{key: node[key] for key in ('stage', 'name', 'description', 'dependencies', 'status', 'duration_ms', 'error')} | {'preview': (node['output'] or '')[:120]} for node in nodes]
+        selected = graph_component(nodes=graph_nodes, theme={'backgroundColor': '#15171b', 'secondaryBackgroundColor': '#1b1d22', 'textColor': '#e5e7eb'}, key='graph_' + run_id, default=None)
+        if selected and selected in {node['stage'] for node in nodes}:
+            st.session_state.selected_node = selected
+        with st.expander('Accessible stage list'):
+            for node in nodes:
+                if st.button(f"{node['name']} · {node['status'].upper()}", key=f"node_{run_id}_{node['stage']}", use_container_width=True):
+                    st.session_state.selected_node = node['stage']
+        st.caption('Graph connections are derived from the recorded stage dependencies.')
     with right:
         node = next((n for n in nodes if n['stage'] == st.session_state.selected_node), nodes[0])
         st.subheader(node['name'])
@@ -140,7 +146,43 @@ def workspace(run_id):
         st.divider()
         st.subheader('Research report')
         st.markdown(writer['output'])
-        st.download_button('Download Markdown', writer['output'], file_name='research-report.md', mime='text/markdown', key='report_' + run_id)
+        st.caption('Model-generated citations have not been independently verified against the recorded sources.')
+        md_col, pdf_col = st.columns(2)
+        md_col.download_button('Download Markdown', writer['output'], file_name='research-report.md', mime='text/markdown', key='report_' + run_id)
+        pdf_col.download_button('Download PDF', pdf_report(run['query'], writer['output']), file_name='research-report.pdf', mime='application/pdf', key='pdf_' + run_id)
+    all_sources = collect_sources(record)
+    if writer and all_sources:
+        cited = [source for source in all_sources if source['url'] in writer['output']]
+        st.caption(f'{len(cited)} recorded source URL(s) appear in the report. This checks URL presence, not whether claims are supported.')
+    with st.expander(f'Sources ({len(all_sources)})'):
+        source_filter = st.text_input('Filter sources', key='source_filter_' + run_id)
+        visible_sources = [source for source in all_sources if source_filter.lower() in (source['url'] + ' ' + source['title'] + ' ' + source['extracted_content']).lower()]
+        for source in visible_sources:
+            st.text(source['title'] or source['website'])
+            st.link_button('Open original', source['url'])
+            st.caption(f"{source['website']} · {source['extraction_status']} · ID {source['id']}")
+            if source['query']:
+                st.caption('Search query: ' + source['query'])
+            if source['snippet']:
+                st.write(source['snippet'])
+            if source['extracted_content']:
+                st.text_area('Extracted text', source['extracted_content'], height=160, key='source_' + source['id'], disabled=True)
+            if source.get('extraction_error'):
+                st.warning(source['extraction_error'])
+            st.caption('Discovered by: ' + (', '.join(source['discovered_by']) or 'not recorded') + ' · Extracted by: ' + (', '.join(source['extracted_by']) or 'not recorded'))
+        if not visible_sources:
+            st.caption('No recorded sources match this filter.')
+    other_runs = [r for r in store.list_runs() if r['id'] != run_id]
+    if other_runs:
+        with st.expander('Compare research runs'):
+            other_id = st.selectbox('Compare with', [r['id'] for r in other_runs], format_func=lambda key: next(r['query'][:70] + ' · ' + r['status'] for r in other_runs if r['id'] == key), key='compare_' + run_id)
+            previous = store.get(other_id)
+            c1, c2 = st.columns(2)
+            for col, item in ((c1, record), (c2, previous)):
+                col.write(item['run']['query'])
+                col.caption(item['run']['status'] + ' · ' + item['run']['started_at'])
+                for stage in item['nodes']:
+                    col.write(stage['name'] + ': ' + stage['status'])
     st.download_button('Download execution trace', json.dumps(record, indent=2), file_name=f'research-{run_id}.json', mime='application/json', key='trace_' + run_id)
 
 if st.session_state.selected_run:

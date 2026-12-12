@@ -29,12 +29,8 @@ if 'selected_run' not in st.session_state:
 if 'selected_node' not in st.session_state:
     st.session_state.selected_node = 'search'
 
-with st.sidebar:
-    st.subheader('ResearchMind')
-    if st.button('＋  New research', use_container_width=True):
-        st.session_state.selected_run = None
-        st.rerun()
-    st.caption('RESEARCH HISTORY')
+@st.fragment(run_every='3s')
+def history_panel():
     search = st.text_input('Search research history', label_visibility='collapsed', placeholder='Search history')
     history = store.list_runs(search)
     for run in history:
@@ -44,6 +40,14 @@ with st.sidebar:
             st.rerun()
     if not history:
         st.caption('No matching research sessions.')
+
+with st.sidebar:
+    st.subheader('ResearchMind')
+    if st.button('＋  New research', use_container_width=True):
+        st.session_state.selected_run = None
+        st.rerun()
+    st.caption('RESEARCH HISTORY')
+    history_panel()
     with st.expander('Settings'):
         st.caption('Use Streamlit’s menu → Settings to change the light or dark theme.')
         st.caption('History is stored on this server. Streamlit Community Cloud may erase local history when it restarts.')

@@ -42,7 +42,7 @@ The workspace stores research runs, stage inputs and outputs, statuses, duration
 
 **Deployment limitations:** Local files on Streamlit Community Cloud are ephemeral and may be lost on restart or redeployment. SQLite history is shared by users of the same server, with no authentication or isolation. Do not deploy this version publicly with private research or shared paid API keys. Use authenticated access and an external persistent database for production.
 
-The four-stage view reflects the current sequential workflow. Search and reader tool inputs and outputs are recorded after their agent completes. The source viewer links observed search and extraction outputs to their stages. Report links that exactly match recorded source URLs open the corresponding source record; this does not verify whether a source supports a claim. Inspector width can be adjusted. Per-tool live progress and provider cost and token metrics are not yet available. Model-generated citations are not verified. The SQLite record may show a run as running after a server restart; the server does not resume interrupted jobs. Page extraction uses Tavily rather than connecting directly to arbitrary sites.
+The four-stage view reflects the current sequential workflow. Search and reader tool inputs and outputs are recorded after their agent completes. The source viewer links observed search and extraction outputs to their stages. Report links that exactly match recorded source URLs open the corresponding source record; this does not verify whether a source supports a claim. Inspector width can be adjusted. Per-tool live progress and estimated cost are not yet available; model token usage is shown only when the provider reports it. Model-generated citations are not verified. The SQLite record may show a run as running after a server restart; the server does not resume interrupted jobs. Page extraction uses Tavily rather than connecting directly to arbitrary sites.
 
 ### Architecture
 
@@ -60,7 +60,7 @@ flowchart LR
   Worker --> Store
 ```
 
-The execution event schema has `id`, `run_id`, optional `node_id`, `type`, UTC `timestamp`, and JSON `payload`. Events are `RUN_STARTED`, `AGENT_STARTED`, `AGENT_COMPLETED`, `AGENT_FAILED`, `TOOL_COMPLETED`, `RUN_COMPLETED`, `RUN_FAILED`, `RUN_CANCELLATION_REQUESTED`, and `RUN_CANCELLED`. SQLite tables are `runs` (query and lifecycle), `nodes` (stage input, output, dependency names, status and timings), and `events` (ordered transitions). There is no HTTP API in this Streamlit implementation; the Python entry points are `execution.Store` and `execution.execute`.
+The execution event schema has `id`, `run_id`, optional `node_id`, `type`, UTC `timestamp`, and JSON `payload`. Events are `RUN_STARTED`, `AGENT_STARTED`, `AGENT_COMPLETED`, `AGENT_FAILED`, `TOOL_COMPLETED`, `RUN_COMPLETED`, `RUN_FAILED`, `RUN_CANCELLATION_REQUESTED`, `RUN_CANCELLED`, and `MODEL_USAGE`. SQLite tables are `runs` (query and lifecycle), `nodes` (stage input, output, dependency names, status and timings), and `events` (ordered transitions). There is no HTTP API in this Streamlit implementation; the Python entry points are `execution.Store` and `execution.execute`.
 
 Run offline tests with `python -m unittest discover -s tests -v`. A full provider test requires valid OpenRouter and Tavily keys.
 

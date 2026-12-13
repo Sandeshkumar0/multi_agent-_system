@@ -5,3 +5,8 @@ env/
 __pycache__/
 *.py[cod]
 .streamlit/secrets.toml
+
+# Local research history
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal

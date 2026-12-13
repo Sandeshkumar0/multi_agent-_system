@@ -3,7 +3,7 @@
 # Install with:
 #   python -m pip install -r requirements.txt
 
-streamlit>=1.36,<2
+streamlit>=1.41,<2
 
 # LangChain agent and model stack.
 langchain>=1.0,<2
@@ -20,3 +20,6 @@ python-dotenv>=1.0,<2
 
 # CLI output polish.
 rich>=13.7,<15
+
+# Report export
+reportlab>=4,<5

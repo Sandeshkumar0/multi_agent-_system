@@ -1,4 +1,6 @@
-# ResearchMind - Multi-agent Research System
+# ResearchMind
+
+A multi-agent research workspace with a Streamlit interface and a CLI pipeline.
 
 **Live app:** [Open ResearchMind on Streamlit](https://multiagent-system-mxzgilfgrgh8rqzgewmpug.streamlit.app/). The deployed version uses the `deploy/ollama-cloud` branch.
 
